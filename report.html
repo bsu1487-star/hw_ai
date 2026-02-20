@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 기반 파생 회로 분석 및 자동 변경점 검출 방법론 리포트</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; }
+        .gradient-text {
+            background: linear-gradient(90deg, #2563eb, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .code-block {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased py-10 px-4 sm:px-6 lg:px-8">
+
+    <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
+        
+        <!-- Header Section -->
+        <header class="bg-slate-900 text-white p-10 relative overflow-hidden">
+            <div class="relative z-10">
+                <span class="inline-block py-1 px-3 rounded-full bg-blue-500/20 text-blue-300 text-sm font-semibold tracking-wider mb-4 border border-blue-500/30">Technical Architecture Report</span>
+                <h1 class="text-3xl md:text-4xl font-bold leading-tight mb-4">AI 기반 파생 회로 분석 및<br><span class="text-blue-400">자동 변경점(Diff) 검출 방법론</span></h1>
+                <p class="text-slate-300 text-lg max-w-2xl">좌표 데이터(Pick & Place)와 연결망(Netlist)의 융합 그래프 매칭을 통한 기존 모델 재사용률 분석 및 지능형 리비전 관리 알고리즘 제안</p>
+            </div>
+            <!-- Decorative background elements -->
+            <div class="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 rounded-full bg-blue-600/10 blur-3xl"></div>
+            <div class="absolute bottom-0 right-20 w-64 h-64 rounded-full bg-purple-600/10 blur-3xl"></div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="p-10 space-y-12">
+
+            <!-- Section 1: Pain Point -->
+            <section>
+                <h2 class="text-2xl font-bold border-b-2 border-slate-100 pb-3 mb-6 flex items-center">
+                    <svg class="w-6 h-6 mr-3 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    해결하고자 하는 Pain Point
+                </h2>
+                <div class="bg-red-50 border-l-4 border-red-500 p-6 rounded-r-lg">
+                    <h3 class="text-xl font-bold text-red-800 mb-3">"이 보드는 예전의 어떤 모델을 베이스로 만들어졌으며, 정확히 어디가 바뀌었는가?"</h3>
+                    <p class="text-slate-700 leading-relaxed mb-4">
+                        기존의 단순 텍스트 기반 비교(Text Diff, BOM Compare) 툴은 엔지니어가 회로 중간에 소자를 하나만 추가하거나 삭제해도 큰 오류를 범합니다. 
+                        설계 툴의 자동 넘버링 기능으로 인해 기존 <code class="bg-white px-1 py-0.5 rounded border text-red-600">C10</code>이 <code class="bg-white px-1 py-0.5 rounded border text-red-600">C11</code>로 이름표(RefDes)가 밀리는 <strong>'RefDes 밀림 현상(Shift)'</strong>이 발생하기 때문입니다.
+                    </p>
+                    <ul class="list-disc list-inside text-slate-700 space-y-2 ml-2">
+                        <li>이름표가 바뀌었다는 이유로 <strong>'완전 신규 회로'</strong>로 잘못 인식함 (False Positive).</li>
+                        <li>엔지니어가 수작업으로 기존 도면과 신규 도면을 눈으로 대조해야 하는 엄청난 시간 낭비 발생.</li>
+                        <li>의도치 않은 부품의 위치 이동이나 파라미터 변경(Human Error)을 추적하기 불가능함.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Section 2: Core Concept -->
+            <section>
+                <h2 class="text-2xl font-bold border-b-2 border-slate-100 pb-3 mb-6 flex items-center">
+                    <svg class="w-6 h-6 mr-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    핵심 해결책: 속성 그래프 매칭 (Attributed Graph Matching)
+                </h2>
+                <p class="text-slate-700 leading-relaxed mb-6">
+                    이름표(RefDes)에 의존하는 기존 방식을 탈피하고, 부품의 <strong>물리적 위치(공간 좌표)</strong>와 <strong>논리적 연결망(Netlist)</strong>을 결합하여 회로를 3차원 거미줄 형태의 '수학적 그래프'로 변환한 뒤 비교하는 방법론입니다.
+                </p>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-slate-50 p-6 rounded-xl border border-slate-200 shadow-sm">
+                        <h4 class="font-bold text-slate-800 mb-2 flex items-center"><span class="w-3 h-3 rounded-full bg-blue-500 mr-2"></span> 데이터 1: Pick & Place (공간 속성)</h4>
+                        <p class="text-sm text-slate-600 mb-3">SMT 장비용 부품 배치 좌표 데이터를 활용하여 각 노드(부품)에 물리적 위치와 특성을 부여합니다.</p>
+                        <ul class="text-sm text-slate-700 bg-white p-3 rounded border border-slate-100 space-y-1">
+                            <li>• X, Y 좌표 (mm)</li>
+                            <li>• 실장 레이어 (Top/Bottom)</li>
+                            <li>• 부품 스펙 (Part Number, Value)</li>
+                        </ul>
+                    </div>
+                    <div class="bg-slate-50 p-6 rounded-xl border border-slate-200 shadow-sm">
+                        <h4 class="font-bold text-slate-800 mb-2 flex items-center"><span class="w-3 h-3 rounded-full bg-purple-500 mr-2"></span> 데이터 2: Netlist (위상/연결 속성)</h4>
+                        <p class="text-sm text-slate-600 mb-3">어떤 핀이 어떤 신호선(Net)으로 묶여있는지에 대한 논리적 연결망 데이터를 추출합니다.</p>
+                        <ul class="text-sm text-slate-700 bg-white p-3 rounded border border-slate-100 space-y-1">
+                            <li>• Net 이름 (VDD, GND, CLK 등)</li>
+                            <li>• 핀 연결 정보 (U1.1 ↔ R1.2)</li>
+                            <li>• 팬인 / 팬아웃 구조</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3: Methodology -->
+            <section>
+                <h2 class="text-2xl font-bold border-b-2 border-slate-100 pb-3 mb-6 flex items-center">
+                    <svg class="w-6 h-6 mr-3 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                    2-Stage 하이브리드 그래프 매칭 알고리즘 설계
+                </h2>
+                
+                <div class="relative pl-8 border-l-2 border-indigo-200 space-y-10">
+                    <!-- Stage 1 -->
+                    <div class="relative">
+                        <div class="absolute -left-[41px] bg-indigo-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold shadow ring-4 ring-white">1</div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Stage 1: 물리 공간 기반 1차 매칭 (Spatial Heuristics)</h3>
+                        <p class="text-slate-700 mb-4">
+                            대부분의 파생 보드는 부품의 절대 다수 위치가 동일하다는 점에 착안합니다. SciPy의 <strong>KDTree 알고리즘</strong>을 사용하여 수만 개의 부품 중 (X, Y) 유클리디안 거리 오차가 극히 적고(예: 0.1mm 이내), Part Number가 동일한 부품들을 우선적으로 1:1 매칭합니다.
+                        </p>
+                        <div class="bg-indigo-50 text-indigo-800 p-4 rounded-lg text-sm font-medium">
+                            🎯 결과: 이 단계에서 RefDes가 밀린 부품(C10 -> C11)을 포함하여 전체 부품의 80~90%가 '동일 부품'으로 식별 및 고정됩니다.
+                        </div>
+                    </div>
+
+                    <!-- Stage 2 -->
+                    <div class="relative">
+                        <div class="absolute -left-[41px] bg-indigo-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold shadow ring-4 ring-white">2</div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Stage 2: 위상/연결망 기반 2차 매칭 (Topology Context)</h3>
+                        <p class="text-slate-700 mb-4">
+                            1차 매칭에서 실패한 부품(위치가 크게 이동했거나 값이 변경된 고아 노드)들을 처리합니다. <strong>GNN(Graph Neural Network)</strong> 또는 <strong>WL-Test</strong> 기법을 사용하여 주변 회로망 문맥을 비교합니다.
+                        </p>
+                        <p class="text-slate-600 italic border-l-4 border-slate-300 pl-4 py-1 mb-4">
+                            "신규 도면의 R5는 위치와 값이 다르지만, 연결된 네트를 추적해보니 기존 도면의 R2와 완벽하게 동일한 회로망(MCU 3번 핀과 GND 사이)에 위치한다. 고로 R5는 R2가 이동/변경 된 것이다."
+                        </p>
+                        <div class="bg-indigo-50 text-indigo-800 p-4 rounded-lg text-sm font-medium">
+                            🎯 결과: 단순 이동된 부품과 스펙(Value)이 변경된 부품을 정확히 식별하고, 최종적으로 매칭되지 못한 부품들만 '완전 신규 추가/삭제'로 분류합니다.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 4: Implementation Snippet -->
+            <section>
+                <h2 class="text-2xl font-bold border-b-2 border-slate-100 pb-3 mb-6 flex items-center">
+                    <svg class="w-6 h-6 mr-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                    파이썬(Python) 기반 구현 아키텍처 예시
+                </h2>
+                <p class="text-slate-700 mb-4">
+                    위 로직 중 가장 핵심이 되는 <strong>'KDTree를 활용한 Stage 1 공간 기반 고속 매칭'</strong>의 개념적 구현 코드입니다. <code class="bg-slate-100 px-1 py-0.5 rounded text-sm text-pink-600">NetworkX</code>와 <code class="bg-slate-100 px-1 py-0.5 rounded text-sm text-pink-600">SciPy</code> 라이브러리를 활용합니다.
+                </p>
+                <div class="rounded-xl overflow-hidden shadow-lg code-block">
+                    <div class="flex items-center px-4 py-2 bg-slate-800 border-b border-slate-700">
+                        <div class="flex space-x-2">
+                            <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                        </div>
+                        <span class="ml-4 text-xs text-slate-400">graph_matcher.py</span>
+                    </div>
+                    <pre class="p-6 text-sm overflow-x-auto"><code>import networkx as nx
+import numpy as np
+from scipy.spatial import cKDTree
+
+def stage1_spatial_matching(base_components, new_components, tolerance_mm=0.1):
+    """
+    base_components, new_components: [{'ref': 'C1', 'x': 10.5, 'y': 20.0, 'val': '100nF'}, ...]
+    """
+    # 1. 신규 회로의 (X, Y) 좌표를 추출하여 공간 탐색용 트리 생성
+    new_coords = np.array([[c['x'], c['y']] for c in new_components])
+    kdtree = cKDTree(new_coords)
+    
+    matched_pairs = []
+    unmatched_base = []
+    
+    # 2. 기존 회로의 부품을 순회하며 가장 가까운 신규 부품 탐색
+    for base_comp in base_components:
+        coord = [base_comp['x'], base_comp['y']]
+        # 가장 가까운 1개의 이웃 찾기 (거리와 인덱스 반환)
+        distance, index = kdtree.query(coord, k=1)
+        
+        if distance <= tolerance_mm:
+            new_comp = new_components[index]
+            # 위치가 같고, 부품 값/스펙이 동일하다면 완벽한 매칭으로 간주! (이름표가 달라도 무시)
+            if base_comp['val'] == new_comp['val']:
+                matched_pairs.append({
+                    'old_ref': base_comp['ref'], 
+                    'new_ref': new_comp['ref'],
+                    'status': 'Unchanged_or_Renamed'
+                })
+                continue
+        
+        # 조건을 만족하지 못하면 2차 매칭(위상 기반)을 위해 보류
+        unmatched_base.append(base_comp)
+        
+    return matched_pairs, unmatched_base
+
+# 결과 예시: 
+# matched_pairs -> [{'old_ref': 'C10', 'new_ref': 'C11', 'status': 'Unchanged_or_Renamed'}]</code></pre>
+                </div>
+            </section>
+
+            <!-- Section 5: Expected Outcomes -->
+            <section class="bg-gradient-to-br from-slate-900 to-slate-800 -mx-10 px-10 py-12 text-white mt-10">
+                <h2 class="text-2xl font-bold mb-8 text-center">시스템 도입 시나리오 및 최종 산출물</h2>
+                <div class="grid md:grid-cols-3 gap-6">
+                    
+                    <div class="bg-slate-800/50 p-6 rounded-xl border border-slate-700 hover:bg-slate-700/50 transition duration-300">
+                        <div class="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center mb-4 text-blue-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        </div>
+                        <h4 class="text-lg font-bold mb-2">1. 파생 모델 베이스 추적</h4>
+                        <p class="text-slate-300 text-sm">신규 도면 업로드 시, 수천 개의 사내 설계 DB를 고속 스캔하여 "본 도면은 Project_X_Rev2 모델과 92%의 레이아웃 유사도를 가집니다"라고 베이스 모델을 자동 식별합니다.</p>
+                    </div>
+
+                    <div class="bg-slate-800/50 p-6 rounded-xl border border-slate-700 hover:bg-slate-700/50 transition duration-300">
+                        <div class="w-12 h-12 bg-emerald-500/20 rounded-lg flex items-center justify-center mb-4 text-emerald-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                        </div>
+                        <h4 class="text-lg font-bold mb-2">2. 스마트 ECO 리포트 생성</h4>
+                        <p class="text-slate-300 text-sm">RefDes 밀림으로 인한 수백 개의 가짜 알람(False Alarm)을 1차적으로 필터링하고, 엔지니어가 실제로 추가/삭제/스펙 변경/이동을 수행한 진성 데이터만 표출합니다.</p>
+                    </div>
+
+                    <div class="bg-slate-800/50 p-6 rounded-xl border border-slate-700 hover:bg-slate-700/50 transition duration-300">
+                        <div class="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center mb-4 text-purple-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                        </div>
+                        <h4 class="text-lg font-bold mb-2">3. 레이아웃 시각화 연동</h4>
+                        <p class="text-slate-300 text-sm">웹 UI 상에서 두 도면을 오버레이(Overlay) 렌더링하고, 분석된 변경 포인트(좌표 이동, 신규 배선)만 빨간색 하이라이팅 박스로 직관적으로 표시하여 리뷰 시간을 단축합니다.</p>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+</body>
+</html>
